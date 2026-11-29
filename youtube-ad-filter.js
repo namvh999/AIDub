@@ -43,7 +43,7 @@
   ];
   const MAIN_WORLD_TOGGLE_EVENT = "__ai_video_translator_youtube_filter_toggle__";
   const MIN_LEAK_VISIBLE_MS = 3000;
-  const AD_PLAYBACK_RATE = 8;
+  const AD_PLAYBACK_RATE = 4;
 
   let enabled = false;
   let observer = null;
@@ -54,6 +54,24 @@
   let adVideo = null;
   let originalAdPlayback = null;
   const skipClickTimes = new WeakMap();
+
+  function isLiveStream(player, video) {
+    try {
+      if (player?.getVideoData?.()?.isLive) {
+        return true;
+      }
+    } catch {}
+    if (location.pathname.startsWith("/live")) {
+      return true;
+    }
+    if (document.querySelector(".ytp-live, .ytp-live-badge, ytd-watch-flexy[is-live-stream]")) {
+      return true;
+    }
+    if (video && (video.duration === Infinity || isNaN(video.duration))) {
+      return true;
+    }
+    return false;
+  }
 
   function addStyle() {
     if (!document.documentElement || document.getElementById(STYLE_ID)) {
@@ -269,14 +287,21 @@
       restoreAdPlayback();
       adVideo = video;
       originalAdPlayback = {
-        playbackRate: video.playbackRate,
-        muted: video.muted
+        playbackRate: video.playbackRate || 1,
+        muted: video.muted || false
       };
     }
     try {
       video.muted = true;
-      if (video.playbackRate < AD_PLAYBACK_RATE) {
-        video.playbackRate = AD_PLAYBACK_RATE;
+      const isLive = isLiveStream(player, video);
+      if (!isLive) {
+        if (video.playbackRate < AD_PLAYBACK_RATE) {
+          video.playbackRate = AD_PLAYBACK_RATE;
+        }
+      } else {
+        if (video.playbackRate !== 1) {
+          video.playbackRate = 1;
+        }
       }
     } catch (error) {
       console.warn("Unable to speed up a YouTube ad:", error);

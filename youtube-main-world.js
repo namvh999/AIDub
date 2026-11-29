@@ -9,6 +9,25 @@
   let watcherTimer = null;
   let observer = null;
   let isHandlingAd = false;
+  let originalMuted = false;
+
+  function isLiveStream(player, video) {
+    try {
+      if (player?.getVideoData?.()?.isLive) {
+        return true;
+      }
+    } catch {}
+    if (location.pathname.startsWith("/live")) {
+      return true;
+    }
+    if (document.querySelector(".ytp-live, .ytp-live-badge, ytd-watch-flexy[is-live-stream]")) {
+      return true;
+    }
+    if (video && (video.duration === Infinity || isNaN(video.duration))) {
+      return true;
+    }
+    return false;
+  }
 
   function dismissAntiAdblockModal() {
     const enforcements = document.querySelectorAll(
@@ -64,7 +83,10 @@
     const video = player.querySelector("video") || document.querySelector("video");
 
     if (isAd) {
-      isHandlingAd = true;
+      if (!isHandlingAd) {
+        isHandlingAd = true;
+        originalMuted = video ? video.muted : false;
+      }
 
       // 1. Call native YouTube player skipAd if available
       if (typeof player.skipAd === "function") {
@@ -73,7 +95,7 @@
         } catch {}
       }
 
-      // 2. Click skip buttons immediately
+      // 2. Click any skip button immediately
       const skipButtons = player.querySelectorAll(
         ".ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button, [class*='ytp-ad-skip'], button[id^='skip-button']"
       );
@@ -83,15 +105,21 @@
         } catch {}
       }
 
-      // 3. Fast-forward the ad video safely
+      // 3. For video element: mute during ad, and speed up only if not a live stream
       if (video) {
         try {
           video.muted = true;
-          if (isFinite(video.duration) && video.duration > 0 && video.currentTime < video.duration - 0.2) {
-            video.currentTime = video.duration - 0.1;
-          }
-          if (video.playbackRate < 8) {
-            video.playbackRate = 8;
+          const isLive = isLiveStream(player, video);
+          if (!isLive) {
+            // Safe 4x speed for VOD ads without seek
+            if (video.playbackRate < 4) {
+              video.playbackRate = 4;
+            }
+          } else {
+            // Live streams MUST remain at 1x to avoid buffer exhaustion
+            if (video.playbackRate !== 1) {
+              video.playbackRate = 1;
+            }
           }
           if (video.paused) {
             video.play().catch(() => {});
@@ -99,15 +127,15 @@
         } catch {}
       }
     } else {
-      // When ad is no longer active, restore normal video playback
+      // Restore normal playback state when ad ends
       if (isHandlingAd) {
         isHandlingAd = false;
         if (video) {
           try {
-            if (video.playbackRate > 2) {
+            if (video.playbackRate !== 1) {
               video.playbackRate = 1;
             }
-            video.muted = false;
+            video.muted = originalMuted;
           } catch {}
         }
       }
