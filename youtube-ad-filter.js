@@ -17,13 +17,7 @@
     "#masthead-ad",
     ".ytd-merch-shelf-renderer",
     ".ytp-ad-image-overlay",
-    ".ytp-ad-text-overlay",
-    ".ytp-ad-overlay-container",
-    ".ytp-ad-player-overlay",
-    ".ytp-ad-player-overlay-layout",
-    ".ytp-ad-preview-container",
-    ".ytp-ad-persistent-progress-bar-container",
-    ".ytp-ad-action-interstitial"
+    ".ytp-ad-text-overlay"
   ];
   const SKIP_BUTTON_SELECTORS = [
     ".ytp-ad-skip-button",
@@ -49,7 +43,7 @@
   ];
   const MAIN_WORLD_TOGGLE_EVENT = "__ai_video_translator_youtube_filter_toggle__";
   const MIN_LEAK_VISIBLE_MS = 3000;
-  const AD_PLAYBACK_RATE = 16;
+  const AD_PLAYBACK_RATE = 8;
 
   let enabled = false;
   let observer = null;
@@ -251,8 +245,8 @@
       return;
     }
     try {
-      adVideo.playbackRate = originalAdPlayback.playbackRate;
-      adVideo.muted = originalAdPlayback.muted;
+      adVideo.playbackRate = originalAdPlayback.playbackRate || 1;
+      adVideo.muted = originalAdPlayback.muted || false;
     } catch (error) {
       console.warn("Unable to restore YouTube playback after an ad:", error);
     }

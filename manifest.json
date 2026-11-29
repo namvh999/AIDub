@@ -65,6 +65,10 @@
     },
     {
       "matches": ["http://*/*", "https://*/*"],
+      "exclude_matches": [
+        "https://*.youtube.com/*",
+        "http://*.youtube.com/*"
+      ],
       "js": ["popup-blocker.js"],
       "run_at": "document_start",
       "all_frames": true,

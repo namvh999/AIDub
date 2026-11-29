@@ -155,11 +155,13 @@ async function updateAdBlockingRules() {
     removeRuleIds,
     addRules: [
       ...buildGeneralAdRules(pausedSites),
-      ...buildYoutubeAdRules(pausedSites),
+      ...buildYoutubeAdRules(),
       ...pausedPageRules
     ]
   });
 }
+
+updateAdBlockingRules().catch((error) => console.warn("Unable to initialize DNR ad rules:", error));
 
 async function updatePageAllowRule(tabId, pageUrl) {
   const ruleId = getPageAllowRuleId(tabId);

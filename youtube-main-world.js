@@ -8,6 +8,7 @@
   let enabled = true;
   let watcherTimer = null;
   let observer = null;
+  let isHandlingAd = false;
 
   function dismissAntiAdblockModal() {
     const enforcements = document.querySelectorAll(
@@ -59,36 +60,57 @@
       return;
     }
 
-    // ONLY consider ad active if player has ad-showing class
     const isAd = player.classList.contains("ad-showing");
-    if (!isAd) {
-      return;
-    }
-
-    // Call native YouTube player skipAd if available
-    if (typeof player.skipAd === "function") {
-      try {
-        player.skipAd();
-      } catch {}
-    }
-
-    // Speed up and mute the ad
     const video = player.querySelector("video") || document.querySelector("video");
-    if (video) {
-      try {
-        video.muted = true;
-        video.playbackRate = 16;
-      } catch {}
-    }
 
-    // Click skip buttons
-    const skipButtons = player.querySelectorAll(
-      ".ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button, [class*='ytp-ad-skip'], button[id^='skip-button']"
-    );
-    for (const btn of skipButtons) {
-      try {
-        btn.click();
-      } catch {}
+    if (isAd) {
+      isHandlingAd = true;
+
+      // 1. Call native YouTube player skipAd if available
+      if (typeof player.skipAd === "function") {
+        try {
+          player.skipAd();
+        } catch {}
+      }
+
+      // 2. Click skip buttons immediately
+      const skipButtons = player.querySelectorAll(
+        ".ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button, [class*='ytp-ad-skip'], button[id^='skip-button']"
+      );
+      for (const btn of skipButtons) {
+        try {
+          btn.click();
+        } catch {}
+      }
+
+      // 3. Fast-forward the ad video safely
+      if (video) {
+        try {
+          video.muted = true;
+          if (isFinite(video.duration) && video.duration > 0 && video.currentTime < video.duration - 0.2) {
+            video.currentTime = video.duration - 0.1;
+          }
+          if (video.playbackRate < 8) {
+            video.playbackRate = 8;
+          }
+          if (video.paused) {
+            video.play().catch(() => {});
+          }
+        } catch {}
+      }
+    } else {
+      // When ad is no longer active, restore normal video playback
+      if (isHandlingAd) {
+        isHandlingAd = false;
+        if (video) {
+          try {
+            if (video.playbackRate > 2) {
+              video.playbackRate = 1;
+            }
+            video.muted = false;
+          } catch {}
+        }
+      }
     }
   }
 

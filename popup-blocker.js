@@ -1,4 +1,7 @@
 (() => {
+  if (location.hostname.endsWith("youtube.com")) {
+    return;
+  }
   if (window.__aidubPopupBlockerLoaded) {
     return;
   }
