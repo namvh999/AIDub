@@ -22,6 +22,9 @@
     "[class*='advertisement-banner']"
   ];
   const hostname = location.hostname.toLowerCase();
+  if (hostname === "youtube.com" || hostname.endsWith(".youtube.com")) {
+    return;
+  }
   const hitElements = new WeakSet();
   const hiddenElements = new Set();
   const placeholders = new Map();

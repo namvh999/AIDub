@@ -45,19 +45,23 @@ PopupProtection.init(GENERAL_AD_DOMAINS, {
   isPageOrSitePaused
 });
 
-const YOUTUBE_AD_URL_FILTERS = [
-  "||youtube.com/pagead/",
-  "||youtube.com/youtubei/v1/player/ad_break",
-  "||youtube.com/get_midroll_",
-  "||youtube.com/get_video_info?*adunit"
+const YOUTUBE_INITIATOR_DOMAINS = [
+  "youtube.com",
+  "www.youtube.com",
+  "m.youtube.com"
 ];
+const YOUTUBE_AD_URL_FILTERS = [];
 const YOUTUBE_AD_SELECTORS = [
   "ytd-ad-slot-renderer",
   "ytd-in-feed-ad-layout-renderer",
   "ytd-banner-promo-renderer",
+  "ytd-banner-promo-renderer-v2",
   "ytd-promoted-sparkles-web-renderer",
   "ytd-compact-promoted-item-renderer",
+  "ytd-statement-banner-renderer",
   "#player-ads",
+  "#masthead-ad",
+  ".ytd-merch-shelf-renderer",
   ".ytp-ad-image-overlay",
   ".ytp-ad-text-overlay"
 ];
@@ -101,6 +105,10 @@ async function getAdFilterSettings() {
 }
 
 function buildGeneralAdRules(pausedSites) {
+  const excludedInitiatorDomains = Array.from(new Set([
+    ...pausedSites,
+    ...YOUTUBE_INITIATOR_DOMAINS
+  ]));
   return GENERAL_AD_DOMAINS.map((domain, index) => ({
     id: GENERAL_AD_RULE_IDS[index],
     priority: 1,
@@ -108,23 +116,13 @@ function buildGeneralAdRules(pausedSites) {
     condition: {
       urlFilter: `||${domain}^`,
       domainType: "thirdParty",
-      ...(pausedSites.length ? { excludedInitiatorDomains: pausedSites } : {})
+      excludedInitiatorDomains
     }
   }));
 }
 
-function buildYoutubeAdRules(pausedSites) {
-  return YOUTUBE_AD_URL_FILTERS.map((urlFilter, index) => ({
-    id: YOUTUBE_AD_RULE_IDS[index],
-    priority: 1,
-    action: { type: "block" },
-    condition: {
-      urlFilter,
-      initiatorDomains: ["youtube.com"],
-      resourceTypes: ["xmlhttprequest", "image", "script", "sub_frame"],
-      ...(pausedSites.length ? { excludedInitiatorDomains: pausedSites } : {})
-    }
-  }));
+function buildYoutubeAdRules() {
+  return [];
 }
 
 function buildPageAllowRule(tabId) {

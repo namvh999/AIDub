@@ -54,6 +54,10 @@
     },
     {
       "matches": ["http://*/*", "https://*/*"],
+      "exclude_matches": [
+        "https://*.youtube.com/*",
+        "http://*.youtube.com/*"
+      ],
       "js": ["ad-filter.js"],
       "run_at": "document_start",
       "all_frames": true,
